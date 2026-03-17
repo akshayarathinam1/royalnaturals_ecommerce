@@ -4,6 +4,14 @@ import React from 'react'
 import { MapPin, Phone, Mail, Clock, Send, MessageCircle } from 'lucide-react'
 
 export default function ContactPage() {
+  const [isSubmitted, setIsSubmitted] = React.useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitted(true);
+    setTimeout(() => setIsSubmitted(false), 5000);
+  };
+
   return (
     <div className="min-h-screen bg-[#fdfbf3]">
       
@@ -72,16 +80,7 @@ export default function ContactPage() {
               ))}
             </div>
 
-            {/* Social Proof / Tiny Banner */}
-            <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm mt-10 flex items-center gap-4">
-              <div className="w-12 h-12 bg-green-100 text-green-600 rounded-full flex items-center justify-center flex-shrink-0">
-                <MessageCircle size={24} />
-              </div>
-              <div>
-                <p className="font-bold text-[#5C4033]">Quick Response</p>
-                <p className="text-sm text-gray-500">We typically reply within 2-4 hours during business days.</p>
-              </div>
-            </div>
+
 
           </div>
 
@@ -94,19 +93,21 @@ export default function ContactPage() {
 
               <h3 className="text-2xl font-bold text-[#5C4033] mb-8 font-serif relative z-10">Send us a Message</h3>
               
-              <form className="space-y-6 relative z-10" onSubmit={(e) => e.preventDefault()}>
+              <form className="space-y-6 relative z-10" onSubmit={handleSubmit}>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">First Name</label>
+                    <label htmlFor="contact-first-name" className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">First Name</label>
                     <input 
+                      id="contact-first-name"
                       type="text" 
                       placeholder="John" 
                       className="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-[#dd9e1e] focus:ring-4 focus:ring-[#dd9e1e]/10 transition-all font-medium"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">Last Name</label>
+                    <label htmlFor="contact-last-name" className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">Last Name</label>
                     <input 
+                      id="contact-last-name"
                       type="text" 
                       placeholder="Doe" 
                       className="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-[#dd9e1e] focus:ring-4 focus:ring-[#dd9e1e]/10 transition-all font-medium"
@@ -116,16 +117,18 @@ export default function ContactPage() {
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">Email Address</label>
+                    <label htmlFor="contact-email" className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">Email Address</label>
                     <input 
+                      id="contact-email"
                       type="email" 
                       placeholder="john@example.com" 
                       className="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-[#dd9e1e] focus:ring-4 focus:ring-[#dd9e1e]/10 transition-all font-medium"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">Phone Number</label>
+                    <label htmlFor="contact-phone" className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">Phone Number</label>
                     <input 
+                      id="contact-phone"
                       type="tel" 
                       placeholder="+1 (555) 000-0000" 
                       className="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-[#dd9e1e] focus:ring-4 focus:ring-[#dd9e1e]/10 transition-all font-medium"
@@ -134,33 +137,29 @@ export default function ContactPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">Topic</label>
-                  <div className="relative">
-                    <select className="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-[#dd9e1e] focus:ring-4 focus:ring-[#dd9e1e]/10 transition-all font-medium appearance-none text-gray-700 cursor-pointer">
-                      <option value="">Select a subject...</option>
-                      <option value="order">Order Inquiry</option>
-                      <option value="wholesale">Wholesale & Bulk</option>
-                      <option value="press">Press & Media</option>
-                      <option value="other">General Question</option>
-                    </select>
-                    {/* Custom chevron for select */}
-                    <div className="absolute inset-y-0 right-5 flex items-center pointer-events-none">
-                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-                    </div>
-                  </div>
+                  <label htmlFor="contact-subject" className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">Subject</label>
+                  <input 
+                    id="contact-subject"
+                    type="text" 
+                    placeholder="Subject of your message" 
+                    className="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-[#dd9e1e] focus:ring-4 focus:ring-[#dd9e1e]/10 transition-all font-medium"
+                  />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">Your Message</label>
+                  <label htmlFor="contact-message" className="text-sm font-bold text-[#5C4033] uppercase tracking-widest">Your Message</label>
                   <textarea 
+                    id="contact-message"
                     rows={5}
                     placeholder="How can we help you?" 
                     className="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-[#dd9e1e] focus:ring-4 focus:ring-[#dd9e1e]/10 transition-all font-medium resize-none"
                   ></textarea>
                 </div>
 
-                <button className="w-full bg-[#5C4033] hover:bg-[#734c38] text-white font-bold py-4 rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 group mt-4">
-                  Send Message <Send size={18} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform"/>
+                <button type="submit" id="contact-submit" className="w-full bg-[#5C4033] hover:bg-[#734c38] text-white font-bold py-4 rounded-xl shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center gap-2 group mt-4">
+                  {isSubmitted ? 'Message Sent!' : (
+                    <>Send Message <Send size={18} className="group-hover:translate-x-1 transition-transform"/></>
+                  )}
                 </button>
                 
               </form>
@@ -178,11 +177,12 @@ export default function ContactPage() {
         </p>
         <div className="max-w-md mx-auto flex gap-2">
           <input 
+            id="newsletter-email"
             type="email" 
             placeholder="Enter your email" 
-            className="flex-1 px-5 py-3.5 rounded-xl border border-transparent focus:outline-none focus:ring-2 focus:ring-[#f4b301] font-medium"
+            className="flex-1 px-5 py-3.5 rounded-xl border border-transparent focus:outline-none focus:ring-2 focus:ring-[#f4b301] font-medium text-black"
           />
-          <button className="bg-[#f4b301] hover:bg-[#dd9e1e] text-[#5C4033] font-bold px-6 py-3.5 rounded-xl transition-colors whitespace-nowrap">
+          <button id="newsletter-submit" className="bg-[#f4b301] hover:bg-[#dd9e1e] hover:-translate-y-1 hover:shadow-lg text-[#5C4033] font-bold px-6 py-3.5 rounded-xl transition-all duration-300 whitespace-nowrap">
             Subscribe
           </button>
         </div>

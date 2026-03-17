@@ -1,9 +1,11 @@
 'use client'
 
 import React, { createContext, useContext, useState, useEffect } from 'react'
+import { toast } from 'sonner'
 
 export interface CartItem {
   id: string | number
+  _id?: string | number
   name: string
   price: number
   originalPrice?: number
@@ -20,12 +22,35 @@ interface CartContextType {
   clearCart: () => void
   cartCount: number
   subtotal: number
+  isCartOpen: boolean
+  setIsCartOpen: (open: boolean) => void
+  isLoginOpen: boolean
+  setIsLoginOpen: (open: boolean) => void
+  toggleCart: () => void
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([])
+  const [isCartOpen, setIsCartOpen] = useState(false)
+  const [isLoginOpen, setIsLoginOpen] = useState(false)
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
+
+  // Check login status
+  useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+    setIsLoggedIn(!!token)
+  }, [])
+
+  const checkAuth = () => {
+    if (!isLoggedIn) {
+      toast.error('Please login to continue shopping')
+      setIsLoginOpen(true)
+      return false
+    }
+    return true
+  }
   
   // Load from local storage
   useEffect(() => {
@@ -48,30 +73,68 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [cart])
 
   const addToCart = (item: Omit<CartItem, 'qty'>, qty: number = 1) => {
+    if (!checkAuth()) return
     setCart(prev => {
       const existing = prev.find(i => i.id === item.id)
       if (existing) {
+        toast.success(`Increased ${item.name} quantity in cart`)
         return prev.map(i => i.id === item.id ? { ...i, qty: i.qty + qty } : i)
       }
+      toast.success(`${item.name} added to cart`)
+      setIsCartOpen(true) // Open sidebar when item is added
       return [...prev, { ...item, qty }]
     })
   }
 
+  const toggleCart = () => setIsCartOpen(!isCartOpen)
+
   const updateQty = (id: string | number, delta: number) => {
-    setCart(prev => prev.map(i => i.id === id ? { ...i, qty: Math.max(1, i.qty + delta) } : i))
+    if (!checkAuth()) return
+    setCart(prev => {
+      const existing = prev.find(i => i.id === id)
+      if (existing) {
+        if (delta > 0) toast.success(`Increased ${existing.name} quantity`)
+        if (delta < 0 && existing.qty > 1) toast.info(`Decreased ${existing.name} quantity`)
+      }
+      return prev.map(i => i.id === id ? { ...i, qty: Math.max(1, i.qty + delta) } : i)
+    })
   }
 
   const removeFromCart = (id: string | number) => {
-    setCart(prev => prev.filter(i => i.id !== id))
+    setCart(prev => {
+      const existing = prev.find(i => i.id === id)
+      if (existing) {
+        toast.info(`Removed ${existing.name} from cart`)
+      }
+      return prev.filter(i => i.id !== id)
+    })
   }
 
-  const clearCart = () => setCart([])
+  const clearCart = () => {
+    if (cart.length > 0) {
+      toast.info('Cart has been cleared')
+    }
+    setCart([])
+  }
 
   const cartCount = cart.reduce((total, item) => total + item.qty, 0)
   const subtotal = cart.reduce((total, item) => total + item.price * item.qty, 0)
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, updateQty, removeFromCart, clearCart, cartCount, subtotal }}>
+    <CartContext.Provider value={{ 
+      cart, 
+      addToCart, 
+      updateQty, 
+      removeFromCart, 
+      clearCart, 
+      cartCount, 
+      subtotal,
+      isCartOpen,
+      setIsCartOpen,
+      isLoginOpen,
+      setIsLoginOpen,
+      toggleCart
+    }}>
       {children}
     </CartContext.Provider>
   )

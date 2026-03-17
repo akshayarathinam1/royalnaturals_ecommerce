@@ -1,32 +1,90 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Star, ShoppingCart, Heart, Minus, Plus, Shield, Truck, Award, ChevronRight, Check } from 'lucide-react'
-import { products } from '@/lib/utils'
+import { Star, ShoppingCart, Heart, Minus, Plus, Shield, Truck, Award, ChevronRight, Check, Loader2 } from 'lucide-react'
+import { getProductById, getProducts } from '@/lib/api'
 import { useCart } from '@/lib/CartContext'
 import { useRouter } from 'next/navigation'
 import ProductCard from '@/components/ui/ProductCard'
 
 export default function ProductDetailPage({ params }: { params: { id: string } }) {
-  const product = products.find(p => p.id === parseInt(params.id)) || products[0]
-  const related = products.filter(p => p.id !== product.id).slice(0, 4)
+  const [product, setProduct] = useState<any>(null)
+  const [related, setRelated] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [qty, setQty] = useState(1)
   const [tab, setTab] = useState('description')
   const [wishlisted, setWishlisted] = useState(false)
-  const [mainImage, setMainImage] = useState(product.image)
+  const [mainImage, setMainImage] = useState('')
   const { addToCart } = useCart()
   const router = useRouter()
 
+  useEffect(() => {
+    const fetchProduct = async () => {
+      try {
+        setLoading(true)
+        const data = await getProductById(params.id)
+        setProduct(data)
+        setMainImage(data.image)
+        
+        // Fetch related products (using all products as fallback)
+        const allProducts = await getProducts()
+        setRelated(allProducts.filter((p: any) => (p._id || p.id) !== data._id).slice(0, 4))
+      } catch (err: any) {
+        console.error(err)
+        setError('Failed to load product details')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (params.id) {
+      fetchProduct()
+    }
+  }, [params.id])
+
   const handleAddToCart = () => {
-    addToCart(product, qty)
+    if (product) {
+      addToCart(product, qty)
+    }
   }
 
   const handleBuyNow = () => {
-    addToCart(product, qty)
-    router.push('/checkout')
+    if (product) {
+      addToCart(product, qty)
+      router.push('/checkout')
+    }
   }
 
-  // Generate some faux thumbnails based on main image
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#fdfbf3] flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="animate-spin text-[#dd9e1e] mx-auto mb-4" size={48} />
+          <p className="text-gray-500 font-bold uppercase tracking-widest text-sm">Brewing your experience...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error || !product) {
+    return (
+      <div className="min-h-screen bg-[#fdfbf3] flex items-center justify-center px-6">
+        <div className="text-center max-w-md">
+          <div className="text-6xl mb-6">🍯</div>
+          <h1 className="text-3xl font-black text-[#5C4033] mb-4">Something went wrong</h1>
+          <p className="text-gray-600 mb-8">{error || 'Product not found'}</p>
+          <Link 
+            href="/products" 
+            className="inline-block bg-[#f4b301] text-[#5C4033] font-bold px-8 py-4 rounded-xl shadow-lg hover:shadow-xl transition-all uppercase tracking-widest text-sm"
+          >
+            Back to Shop
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   const thumbnails = [
     product.image,
     '/products/prod_1.png',
@@ -93,11 +151,11 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
             <div className="flex items-center gap-4 mb-8">
               <div className="flex items-center gap-1">
                 {[...Array(5)].map((_,i)=>(
-                  <Star key={i} size={18} className={i < Math.floor(product.rating) ? 'fill-[#f4b301] text-[#f4b301]':'fill-gray-100 text-gray-200'}/>
+                  <Star key={i} size={18} className={i < Math.floor(product.rating || 5) ? 'fill-[#f4b301] text-[#f4b301]':'fill-gray-100 text-gray-200'}/>
                 ))}
               </div>
-              <span className="text-[#5C4033] font-bold">{product.rating}</span>
-              <span className="text-gray-400 font-medium">({product.reviews} reviews)</span>
+              <span className="text-[#5C4033] font-bold">{product.rating || 5}</span>
+              <span className="text-gray-400 font-medium">({product.reviews || 0} reviews)</span>
             </div>
 
             <div className="flex items-end gap-4 mb-8">
@@ -113,7 +171,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
             </div>
 
             <p className="text-gray-600 text-lg leading-relaxed mb-10 border-l-4 border-[#dd9e1e] pl-4">
-              {product.description}
+              {product.description || "Indulge in the pure, unadulterated sweetness of our raw honey, ethically sourced from the heart of nature."}
             </p>
 
             {/* Weight selector */}
@@ -193,7 +251,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
             {tab === 'description' && (
               <div className="max-w-3xl animate-fade-in">
                 <h3 className="text-2xl font-bold text-[#5C4033] mb-6 font-serif">Naturally Perfect</h3>
-                <p className="text-gray-600 leading-relaxed mb-8 text-lg">{product.description}</p>
+                <p className="text-gray-600 leading-relaxed mb-8 text-lg">{product.description || "Expertly crafted for those who appreciate the finer things in life."}</p>
                 <div className="grid sm:grid-cols-2 gap-4">
                   {['Unprocessed & unheated','Rich in antioxidants','No artificial sweeteners','Ethically harvested'].map(item=>(
                     <div key={item} className="flex items-center gap-3 bg-[#fefaf0] p-4 rounded-xl">
@@ -265,7 +323,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
             {related.map(p=>(
-              <div key={p.id} className="h-full bg-white rounded-3xl p-2 border border-gray-100 hover:border-[#dd9e1e]/30 transition-colors shadow-sm hover:shadow-lg">
+              <div key={p._id || p.id} className="h-full bg-white rounded-3xl p-2 border border-gray-100 hover:border-[#dd9e1e]/30 transition-colors shadow-sm hover:shadow-lg">
                 <ProductCard p={p} />
               </div>
             ))}

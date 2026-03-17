@@ -1,8 +1,8 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { Star, SlidersHorizontal, Search } from 'lucide-react'
-import { products } from '@/lib/utils'
+import { Star, SlidersHorizontal, Search, Loader2, ChevronDown, Check } from 'lucide-react'
+import { getProducts } from '@/lib/api'
 import { useCart } from '@/lib/CartContext'
 import ProductCard from '@/components/ui/ProductCard'
 
@@ -11,14 +11,42 @@ const sortOptions = ['Popular','Price: Low to High','Price: High to Low','Newest
 
 export default function ProductsPage() {
   const { addToCart } = useCart()
+  const [products, setProducts] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
   const [selectedCat, setSelectedCat] = useState('All')
   const [sort, setSort] = useState('Popular')
   const [search, setSearch] = useState('')
+  const [isSortOpen, setIsSortOpen] = useState(false)
+  const sortRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setIsSortOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
   
   // Sidebar states
   const [selectedPrices, setSelectedPrices] = useState<string[]>([])
   const [selectedWeights, setSelectedWeights] = useState<string[]>([])
   const [selectedRatings, setSelectedRatings] = useState<number[]>([])
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const data = await getProducts()
+        setProducts(data)
+      } catch (error) {
+        console.error('Error fetching products:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchProducts()
+  }, [])
 
   const toggleFilter = (list: any[], setList: any, value: any) => {
     if (list.includes(value)) {
@@ -38,7 +66,7 @@ export default function ProductsPage() {
 
   let filtered = products.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase())
-    const matchesCat = selectedCat === 'All' || p.category === selectedCat
+    const matchesCat = selectedCat === 'All' || p.category?.name === selectedCat || p.category === selectedCat
     
     // Price filter logic
     let matchesPrice = true
@@ -66,7 +94,7 @@ export default function ProductsPage() {
     if (sort === 'Price: Low to High') return a.price - b.price
     if (sort === 'Price: High to Low') return b.price - a.price
     if (sort === 'Top Rated') return b.rating - a.rating
-    if (sort === 'Popular') return b.reviews - a.reviews
+    if (sort === 'Popular') return (b.reviews || 0) - (a.reviews || 0)
     return 0
   })
 
@@ -84,21 +112,51 @@ export default function ProductsPage() {
               <p className="text-gray-500 text-lg">{filtered.length} products found</p>
             </div>
             <div className="flex items-center gap-3">
-              <div className="flex items-center bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 gap-2 w-56">
+              <div className="flex items-center bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 gap-2 w-56 focus-within:border-[#dd9e1e] focus-within:ring-1 focus-within:ring-[#dd9e1e] transition-all">
                 <Search size={16} className="text-gray-400"/>
-                <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search..." className="bg-transparent outline-none text-sm w-full"/>
+                <input id="shop-search-input" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search..." className="bg-transparent outline-none text-sm w-full"/>
               </div>
-              <select value={sort} onChange={e=>setSort(e.target.value)} className="border border-gray-200 hover:border-[#dd9e1e] focus:border-[#dd9e1e] focus:ring-1 focus:ring-[#dd9e1e] hover:text-[#5C4033] rounded-lg px-3 py-2 text-sm bg-white outline-none text-gray-700 transition-all cursor-pointer">
-                {sortOptions.map(o=><option key={o}>{o}</option>)}
-              </select>
+              
+              {/* Custom Sort Dropdown */}
+              <div className="relative" ref={sortRef}>
+                <button 
+                  onClick={() => setIsSortOpen(!isSortOpen)}
+                  className="flex items-center justify-between gap-2 border border-[#dd9e1e]/20 hover:border-[#dd9e1e] focus:border-[#dd9e1e] focus:ring-4 focus:ring-[#dd9e1e]/10 rounded-xl px-4 py-2 text-sm bg-white outline-none text-[#5C4033] font-semibold transition-all cursor-pointer shadow-sm hover:shadow-md min-w-[180px]"
+                >
+                  <span>{sort}</span>
+                  <ChevronDown size={16} className={`transition-transform duration-300 ${isSortOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {isSortOpen && (
+                  <div className="absolute top-full right-0 mt-2 w-full min-w-[200px] bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                    {sortOptions.map(o => (
+                      <button
+                        key={o}
+                        onClick={() => {
+                          setSort(o)
+                          setIsSortOpen(false)
+                        }}
+                        className={`w-[calc(100%-16px)] flex items-center justify-between px-4 py-2.5 text-sm font-semibold mx-2 rounded-lg transition-all ${
+                          sort === o 
+                            ? 'bg-[#f4b301] text-white' 
+                            : 'text-gray-700 hover:bg-[#fef4d8] hover:text-[#b26500]'
+                        }`}
+                      >
+                        {o}
+                        {sort === o && <Check size={14} />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
           {/* Categories */}
-          <div className="flex gap-3 mt-6 overflow-x-auto pb-1">
+          <div className="flex gap-3 mt-6 overflow-x-auto pb-4 pt-1 px-1">
             {categories.map(c=>(
-              <button key={c} onClick={()=>setSelectedCat(c)}
-                className={`flex-shrink-0 px-5 py-2 rounded-full text-sm font-semibold transition-all ${
+              <button key={c} id={`category-btn-${c.toLowerCase().replace(/[^a-z0-9]/g, '-')}`} onClick={()=>setSelectedCat(c)}
+                className={`flex-shrink-0 px-5 py-2 rounded-full text-sm font-semibold transition-all hover:-translate-y-1 hover:shadow-md ${
                   selectedCat===c ? 'text-black shadow-md' : 'bg-white border border-gray-200 text-gray-600 hover:border-[#EBC14E]'
                 }`}
                 style={selectedCat===c ? {background:'#EBC14E'} : {}}>
@@ -123,8 +181,9 @@ export default function ProductsPage() {
                 <h4 className="font-semibold text-sm text-gray-700 mb-3 uppercase tracking-wide">Price Range</h4>
                 <div className="space-y-2">
                   {['Under ₹300','₹300 - ₹600','₹600 - ₹1000','Above ₹1000'].map(p=>(
-                    <label key={p} className="flex items-center gap-2 cursor-pointer group">
+                    <label key={p} htmlFor={`price-filter-${p.replace(/[^a-zA-Z0-9]/g, '')}`} className="flex items-center gap-2 cursor-pointer group">
                       <input 
+                        id={`price-filter-${p.replace(/[^a-zA-Z0-9]/g, '')}`}
                         type="checkbox" 
                         className="accent-[#EBC14E]" 
                         checked={selectedPrices.includes(p)}
@@ -140,8 +199,9 @@ export default function ProductsPage() {
                 <h4 className="font-semibold text-sm text-gray-700 mb-3 uppercase tracking-wide">Weight</h4>
                 <div className="space-y-2">
                   {['250g','500g','1kg','2kg'].map(w=>(
-                    <label key={w} className="flex items-center gap-2 cursor-pointer group">
+                    <label key={w} htmlFor={`weight-filter-${w}`} className="flex items-center gap-2 cursor-pointer group">
                       <input 
+                        id={`weight-filter-${w}`}
                         type="checkbox" 
                         className="accent-[#EBC14E]"
                         checked={selectedWeights.includes(w)}
@@ -157,8 +217,9 @@ export default function ProductsPage() {
                 <h4 className="font-semibold text-sm text-gray-700 mb-3 uppercase tracking-wide">Rating</h4>
                 <div className="space-y-2">
                   {[4.5, 4, 3.5, 3].map(r=>(
-                    <label key={r} className="flex items-center gap-2 cursor-pointer">
+                    <label key={r} htmlFor={`rating-filter-${r}`} className="flex items-center gap-2 cursor-pointer group">
                       <input 
+                        id={`rating-filter-${r}`}
                         type="checkbox" 
                         className="accent-[#EBC14E]"
                         checked={selectedRatings.includes(r)}
@@ -173,13 +234,18 @@ export default function ProductsPage() {
                 </div>
               </div>
 
-              <button onClick={resetFilters} className="w-full mt-6 bg-[#5C4033] text-white py-2 rounded-lg text-sm font-bold hover:bg-[#5C4033]/90 transition-all">Clear All Filters</button>
+              <button id="clear-filters-btn" onClick={resetFilters} className="w-full mt-6 bg-[#5C4033] text-white py-2.5 rounded-lg text-sm font-bold hover:bg-[#b26500] hover:-translate-y-1 hover:shadow-lg transition-all duration-300">Clear All Filters</button>
             </div>
           </aside>
 
           {/* Products Grid */}
           <div className="flex-1">
-            {filtered.length === 0 ? (
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-20">
+                <Loader2 className="animate-spin text-[#dd9e1e] mb-4" size={48} />
+                <p className="text-gray-500 font-medium">Loading premium honey...</p>
+              </div>
+            ) : filtered.length === 0 ? (
               <div className="text-center py-20">
                 <div className="text-6xl mb-4">🔍</div>
                 <h3 className="text-xl font-bold text-gray-700">No products found</h3>
@@ -188,7 +254,7 @@ export default function ProductsPage() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-8">
                 {filtered.map(p=>(
-                  <div key={p.id} className="h-full bg-white rounded-3xl p-2 border border-gray-100 hover:border-[#dd9e1e]/30 transition-colors shadow-sm hover:shadow-lg">
+                  <div key={p.id || p._id} className="h-full bg-white rounded-3xl p-2 border border-gray-100 hover:border-[#dd9e1e]/30 transition-colors shadow-sm hover:shadow-lg">
                     <ProductCard p={p} />
                   </div>
                 ))}

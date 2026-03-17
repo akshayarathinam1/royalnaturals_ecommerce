@@ -1,21 +1,27 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
-import { User, Package, Heart, MapPin, Bell, LogOut, Edit3, Star, ShoppingCart, Trash2, ChevronRight, Shield } from 'lucide-react'
+import { User, Package, MapPin, Bell, LogOut, Edit3, Star, ShoppingCart, Trash2, ChevronRight, Shield } from 'lucide-react'
 import { products } from '@/lib/utils'
+import { toast } from 'sonner'
 
 const tabs = [
   { id: 'profile', label: 'Profile', icon: <User size={16}/> },
-  { id: 'wishlist', label: 'Wishlist', icon: <Heart size={16}/> },
   { id: 'addresses', label: 'Addresses', icon: <MapPin size={16}/> },
   { id: 'notifications', label: 'Notifications', icon: <Bell size={16}/> },
 ]
 
-const wishlistItems = products.slice(0, 4)
-
 export default function ProfilePage() {
   const [tab, setTab] = useState('profile')
   const [editing, setEditing] = useState(false)
+
+  const handleLogout = () => {
+    localStorage.removeItem('token')
+    toast.success('Logged out successfully')
+    setTimeout(() => {
+      window.location.href = '/'
+    }, 1000)
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -62,7 +68,10 @@ export default function ProfilePage() {
               <Link href="/orders" className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-500 hover:bg-gray-50 transition-all">
                 <Package size={16}/> My Orders
               </Link>
-              <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-500 hover:bg-red-50 transition-all">
+              <button 
+                onClick={handleLogout}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-500 hover:bg-red-50 transition-all"
+              >
                 <LogOut size={16}/> Sign Out
               </button>
             </div>
@@ -115,45 +124,7 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {/* WISHLIST TAB */}
-            {tab === 'wishlist' && (
-              <div>
-                <div className="flex items-center justify-between mb-5">
-                  <h2 className="text-2xl font-bold text-black" style={{fontFamily:'Georgia,serif'}}>My Wishlist</h2>
-                  <span className="text-sm text-gray-500">{wishlistItems.length} items saved</span>
-                </div>
-                <div className="grid sm:grid-cols-2 gap-5">
-                  {wishlistItems.map(p => (
-                    <div key={p.id} className="card p-0 overflow-hidden">
-                      <div className="relative h-36 flex items-center justify-center text-5xl" style={{background:'linear-gradient(135deg,#FEF9EC,#FDF0C4)'}}>
-                        {p.image}
-                        <button className="absolute top-3 right-3 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-sm hover:shadow-md transition-shadow">
-                          <Trash2 size={14} className="text-red-400"/>
-                        </button>
-                        <span className="absolute top-3 left-3 badge-honey">{p.tag}</span>
-                      </div>
-                      <div className="p-4">
-                        <h3 className="font-bold text-black">{p.name}</h3>
-                        <p className="text-xs text-gray-400 mb-2">{p.weight}</p>
-                        <div className="flex items-center gap-1 mb-3">
-                          {[...Array(5)].map((_,i)=><Star key={i} size={11} className={i < Math.floor(p.rating) ? 'fill-[#EBC14E] text-[#EBC14E]':'text-gray-200'}/>)}
-                          <span className="text-xs text-gray-400 ml-1">({p.reviews})</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <span className="font-bold text-black">₹{p.price}</span>
-                            <span className="text-xs text-gray-400 line-through ml-1">₹{p.originalPrice}</span>
-                          </div>
-                          <Link href="/cart" className="flex items-center gap-1 btn-primary py-1.5 px-3 text-xs">
-                            <ShoppingCart size={13}/> Add
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+
 
             {/* ADDRESSES TAB */}
             {tab === 'addresses' && (

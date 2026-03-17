@@ -2,25 +2,74 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { MapPin, CheckCircle, Shield, Truck } from 'lucide-react'
+import { MapPin, CheckCircle, Shield, Truck, Loader2 } from 'lucide-react'
 import { useCart } from '@/lib/CartContext'
+import { createOrder } from '@/lib/api'
 
 export default function CheckoutPage() {
   const router = useRouter()
   const { cart, subtotal, clearCart } = useCart()
   const [isProcessing, setIsProcessing] = useState(false)
+  const [error, setError] = useState('')
+  
+  // Form states
+  const [formData, setFormData] = useState({
+    fullName: '',
+    address: '',
+    city: '',
+    pincode: '',
+    phoneNumber: ''
+  })
 
   const delivery = subtotal > 499 || cart.length === 0 ? 0 : 49
   const total = subtotal + delivery
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value })
+  }
+
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Check if logged in
+    const token = localStorage.getItem('token')
+    if (!token) {
+      setError('Please login to place an order')
+      return
+    }
+
     setIsProcessing(true)
-    // Simulate API call
-    setTimeout(() => {
+    setError('')
+
+    try {
+      const orderItems = cart.map(item => ({
+        product: item.id || item._id,
+        quantity: item.qty,
+        price: item.price
+      }))
+
+      const orderData = {
+        orderItems,
+        shippingAddress: {
+          address: formData.address,
+          city: formData.city,
+          pincode: formData.pincode,
+          phone: formData.phoneNumber
+        },
+        paymentMethod: 'Cash on Delivery',
+        totalPrice: total,
+        shippingPrice: delivery
+      }
+
+      await createOrder(orderData)
       clearCart()
       router.push('/order-confirmed')
-    }, 1500)
+    } catch (err: any) {
+      console.error('Order error:', err)
+      setError(err.response?.data?.error || 'Failed to place order. Please try again.')
+    } finally {
+      setIsProcessing(false)
+    }
   }
 
   if (cart.length === 0 && !isProcessing) {
@@ -47,6 +96,12 @@ export default function CheckoutPage() {
           {/* Left Column: Form */}
           <div className="lg:col-span-2 space-y-6">
             
+            {error && (
+              <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-center font-medium">
+                {error}
+              </div>
+            )}
+
             {/* Shipping Address */}
             <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
               <h2 className="text-xl font-bold text-[#5C4033] mb-6 flex items-center gap-2">
@@ -56,27 +111,27 @@ export default function CheckoutPage() {
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
                   <label className="block text-sm font-semibold text-gray-700 mb-1">Full Name</label>
-                  <input required placeholder="Arun Kumar" className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-[#dd9e1e] transition-colors" />
+                  <input required name="fullName" value={formData.fullName} onChange={handleInputChange} placeholder="Arun Kumar" className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-[#dd9e1e] transition-colors" />
                 </div>
                 
                 <div className="md:col-span-2">
                   <label className="block text-sm font-semibold text-gray-700 mb-1">Street Address</label>
-                  <input required placeholder="42, Besant Nagar" className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-[#dd9e1e] transition-colors" />
+                  <input required name="address" value={formData.address} onChange={handleInputChange} placeholder="42, Besant Nagar" className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-[#dd9e1e] transition-colors" />
                 </div>
                 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">City</label>
-                  <input required placeholder="Chennai" className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-[#dd9e1e] transition-colors" />
+                  <input required name="city" value={formData.city} onChange={handleInputChange} placeholder="Chennai" className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-[#dd9e1e] transition-colors" />
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">Pincode</label>
-                  <input required placeholder="600090" className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-[#dd9e1e] transition-colors" />
+                  <input required name="pincode" value={formData.pincode} onChange={handleInputChange} placeholder="600090" className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-[#dd9e1e] transition-colors" />
                 </div>
 
                 <div className="md:col-span-2">
                   <label className="block text-sm font-semibold text-gray-700 mb-1">Phone Number</label>
-                  <input required placeholder="+91 98765 43210" className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-[#dd9e1e] transition-colors" />
+                  <input required name="phoneNumber" value={formData.phoneNumber} onChange={handleInputChange} placeholder="+91 98765 43210" className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-[#dd9e1e] transition-colors" />
                 </div>
               </div>
             </div>

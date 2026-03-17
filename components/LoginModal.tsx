@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
-import { Eye, EyeOff, Mail, Lock, ArrowRight, X } from 'lucide-react'
+import { Mail, Lock, ArrowRight, X, Loader2 } from 'lucide-react'
+import { sendOTP, verifyOTP } from '@/lib/api'
 
 interface LoginModalProps {
   isOpen: boolean
@@ -8,9 +9,57 @@ interface LoginModalProps {
 }
 
 export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
-  const [showPass, setShowPass] = useState(false)
+  const [step, setStep] = useState<'identify' | 'verify'>('identify')
+  const [email, setEmail] = useState('')
+  const [otp, setOtp] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
 
   if (!isOpen) return null
+
+  const handleSendOTP = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setError('')
+    setMessage('')
+    try {
+      const res = await sendOTP({ email })
+      setMessage(res.message || 'OTP sent successfully!')
+      setStep('verify')
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Failed to send OTP. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleVerifyOTP = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setError('')
+    try {
+      const res = await verifyOTP({ 
+        email, 
+        otp_code: otp 
+      })
+      
+      // Save token to local storage
+      localStorage.setItem('token', res.access)
+      setMessage('Logged in successfully!')
+      
+      // Close modal after a short delay
+      setTimeout(() => {
+        onClose()
+        // Reload page to update UI state (auth token etc)
+        window.location.reload()
+      }, 1500)
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Invalid OTP. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -42,56 +91,82 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
           <div className="mb-8 text-center">
             <h1 className="text-2xl font-bold text-[#5C4033] mb-2" style={{fontFamily:'Playfair Display, serif'}}>
-              Welcome back
+              {step === 'identify' ? 'Welcome back' : 'Verify OTP'}
             </h1>
             <p className="text-gray-500 text-sm">
-              Sign in to access your orders
+              {step === 'identify' 
+                ? 'Sign in with your email to access your orders' 
+                : `Enter the 6-digit code sent to ${email}`}
             </p>
           </div>
 
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl text-center">
+              {error}
+            </div>
+          )}
+
+          {message && (
+            <div className="mb-4 p-3 bg-green-50 border border-green-100 text-green-600 text-sm rounded-xl text-center">
+              {message}
+            </div>
+          )}
+
           {/* Form */}
-          <form className="space-y-4" onSubmit={e=>{ e.preventDefault(); onClose(); }}>
-            <div className="relative">
-              <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"/>
-              <input type="email" required placeholder="Email address" className="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-[#dd9e1e] focus:bg-white transition-all text-sm font-medium"/>
-            </div>
-            
-            <div className="relative">
-              <Lock size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"/>
-              <input type={showPass ? 'text' : 'password'} required placeholder="Password" className="w-full pl-12 pr-12 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-[#dd9e1e] focus:bg-white transition-all text-sm font-medium"/>
-              <button type="button" onClick={()=>setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#dd9e1e] transition-colors">
-                {showPass ? <EyeOff size={18}/> : <Eye size={18}/>}
+          {step === 'identify' ? (
+            <form className="space-y-4" onSubmit={handleSendOTP}>
+              <div className="relative">
+                <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"/>
+                <input 
+                  type="email" 
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email address" 
+                  className="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-[#dd9e1e] focus:bg-white transition-all text-sm font-medium"
+                />
+              </div>
+
+              <button 
+                type="submit" 
+                disabled={loading || !email}
+                className="w-full bg-[#f4b301] hover:bg-[#dd9e1e] disabled:opacity-50 text-[#5C4033] font-bold rounded-xl py-3.5 mt-4 transition-colors flex items-center justify-center gap-2 shadow-sm"
+              >
+                {loading ? <Loader2 className="animate-spin" size={18}/> : <>Send OTP <ArrowRight size={16}/></>}
               </button>
-            </div>
+            </form>
+          ) : (
+            <form className="space-y-4" onSubmit={handleVerifyOTP}>
+              <div className="relative">
+                <Lock size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"/>
+                <input 
+                  type="text" 
+                  required 
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  placeholder="Enter 6-digit OTP" 
+                  className="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-[#dd9e1e] focus:bg-white transition-all text-sm font-medium tracking-[0.5em] text-center"
+                  maxLength={6}
+                />
+              </div>
 
-            <div className="flex justify-end pt-1">
-              <button type="button" className="text-xs text-[#b26500] hover:text-[#dd9e1e] font-bold transition-colors">Forgot password?</button>
-            </div>
-
-            <button type="submit" className="w-full bg-[#f4b301] hover:bg-[#dd9e1e] text-[#5C4033] font-bold rounded-xl py-3.5 mt-4 transition-colors flex items-center justify-center gap-2 shadow-sm">
-              Sign In <ArrowRight size={16}/>
-            </button>
-          </form>
-
-          <div className="flex items-center gap-3 my-6">
-            <div className="flex-1 h-px bg-gray-100"/>
-            <span className="text-xs font-semibold text-gray-400 tracking-widest uppercase">Or</span>
-            <div className="flex-1 h-px bg-gray-100"/>
-          </div>
-
-          <button 
-            type="button" 
-            onClick={onClose}
-            className="w-full bg-white hover:bg-gray-50 text-gray-700 font-bold border border-gray-200 rounded-xl py-3.5 transition-colors flex items-center justify-center gap-3 shadow-sm"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-            </svg>
-            Sign in with Google
-          </button>
+              <button 
+                type="submit" 
+                disabled={loading || otp.length < 6}
+                className="w-full bg-[#f4b301] hover:bg-[#dd9e1e] disabled:opacity-50 text-[#5C4033] font-bold rounded-xl py-3.5 mt-4 transition-colors flex items-center justify-center gap-2 shadow-sm"
+              >
+                {loading ? <Loader2 className="animate-spin" size={18}/> : <>Verify & Login <ArrowRight size={16}/></>}
+              </button>
+              
+              <button 
+                type="button" 
+                onClick={() => setStep('identify')}
+                className="w-full text-center text-sm text-[#b26500] hover:text-[#dd9e1e] font-bold transition-colors mt-2"
+              >
+                Change Email
+              </button>
+            </form>
+          )}
 
         </div>
       </div>

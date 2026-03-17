@@ -82,7 +82,7 @@ export default function AboutPage() {
               </p>
 
               <div>
-                <Link href="/products" className="inline-flex items-center gap-3 bg-[#f4b301] hover:bg-[#dd9e1e] text-[#5C4033] font-bold px-6 py-3 rounded-lg transition-colors group">
+                <Link id="about-shop-collection" href="/products" className="inline-flex items-center gap-3 bg-[#f4b301] hover:bg-[#dd9e1e] text-[#5C4033] font-bold px-6 py-3 rounded-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
                   Shop our collection
                   <div className="bg-white p-1 rounded text-[#f4b301] group-hover:text-[#dd9e1e] flex items-center justify-center relative shadow-sm">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
@@ -145,7 +145,7 @@ export default function AboutPage() {
           <p className="text-white/70 text-lg md:text-xl mb-12 max-w-2xl mx-auto leading-relaxed">
             From the heart of nature to your table, we bring you the purest essence of the wild. Our honey is more than just a sweetener; it's a testament to the harmony of nature.
           </p>
-          <Link href="/products" className="inline-block bg-[#dd9e1e] hover:bg-[#b26500] text-[#5C4033] font-bold px-12 py-5 rounded-full transition-all hover:scale-105 shadow-2xl">
+          <Link id="about-discover-more" href="/products" className="inline-block bg-[#dd9e1e] hover:bg-[#b26500] hover:text-white text-[#5C4033] font-bold px-12 py-5 rounded-full transition-all duration-300 hover:scale-105 hover:-translate-y-1 hover:shadow-2xl shadow-xl">
             Discover More
           </Link>
         </div>
@@ -186,6 +186,7 @@ export default function AboutPage() {
               {faqs.map((faq, idx) => (
                 <div key={idx} className="bg-white rounded-xl overflow-hidden shadow-sm border border-orange-100/50">
                   <button 
+                    id={`faq-toggle-${idx}`}
                     onClick={() => setActiveFaq(activeFaq === idx ? null : idx)}
                     className={`w-full flex items-center justify-between p-6 text-left transition-colors ${activeFaq === idx ? 'bg-[#31231e] text-white' : 'hover:bg-orange-50/30'}`}
                   >
@@ -253,10 +254,10 @@ export default function AboutPage() {
 
             {/* Carousel Arrows */}
             <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-0 md:-mx-4 lg:-mx-8 pointer-events-none">
-              <button className="w-10 md:w-12 h-10 md:h-12 bg-[#b26500] text-white rounded-full flex items-center justify-center hover:bg-[#dd9e1e] transition-colors shadow-lg z-20 pointer-events-auto">
+              <button id="about-reviews-prev" className="w-10 md:w-12 h-10 md:h-12 bg-[#b26500] text-white rounded-full flex items-center justify-center hover:bg-[#dd9e1e] hover:-translate-y-1 hover:shadow-xl transition-all duration-300 shadow-lg z-20 pointer-events-auto">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
               </button>
-              <button className="w-10 md:w-12 h-10 md:h-12 bg-[#b26500] text-white rounded-full flex items-center justify-center hover:bg-[#dd9e1e] transition-colors shadow-lg z-20 pointer-events-auto">
+              <button id="about-reviews-next" className="w-10 md:w-12 h-10 md:h-12 bg-[#b26500] text-white rounded-full flex items-center justify-center hover:bg-[#dd9e1e] hover:-translate-y-1 hover:shadow-xl transition-all duration-300 shadow-lg z-20 pointer-events-auto">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
               </button>
             </div>

@@ -56,7 +56,7 @@ export default function BlogList() {
         {/* Featured Post (First one) */}
         {showFeatured && (
         <div className="mb-16">
-          <Link href={`/blog/${filteredPosts[0].id}`} className="group flex flex-col md:flex-row bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-transparent hover:border-[#dd9e1e]/30">
+          <Link id="blog-featured-post-link" href={`/blog/${filteredPosts[0].id}`} className="group flex flex-col md:flex-row bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-transparent hover:border-[#dd9e1e]/30">
             <div className="w-full md:w-1/2 lg:w-3/5 h-[300px] md:h-auto overflow-hidden relative">
               <div className="absolute top-4 left-4 z-10 bg-[#f4b301] text-[#5C4033] text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider">
                 {filteredPosts[0].category}
@@ -103,9 +103,10 @@ export default function BlogList() {
           <span className="text-sm font-bold text-[#5C4033] whitespace-nowrap mr-2">Filter by:</span>
           {['All', 'Health & Wellness', 'Education', 'Origins', 'Beauty', 'Recipes', 'Environment'].map(cat => (
             <button 
+              id={`blog-filter-${cat.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}
               key={cat} 
               onClick={() => { setFilterCat(cat); setCurrentPage(1); }}
-              className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold transition-colors ${filterCat === cat ? 'bg-[#5C4033] text-white' : 'bg-white text-gray-500 hover:bg-[#fefaf0] hover:text-[#dd9e1e] border border-gray-100'}`}
+              className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold transition-all hover:-translate-y-1 hover:shadow-md ${filterCat === cat ? 'bg-[#5C4033] text-white shadow-md' : 'bg-white text-gray-500 hover:bg-[#fefaf0] hover:text-[#dd9e1e] border border-gray-100'}`}
             >
               {cat}
             </button>
@@ -115,7 +116,7 @@ export default function BlogList() {
         {/* Regular Posts Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {currentPosts.length > 0 ? currentPosts.map(post => (
-            <Link href={`/blog/${post.id}`} key={post.id} className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-transparent hover:border-[#dd9e1e]/20 flex flex-col h-full">
+            <Link id={`blog-post-link-${post.id}`} href={`/blog/${post.id}`} key={post.id} className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-transparent hover:border-[#dd9e1e]/20 flex flex-col h-full">
               <div className="h-60 overflow-hidden relative">
                 <div className="absolute top-4 left-4 z-10 bg-white/90 backdrop-blur-sm text-[#5C4033] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
                   {post.category}
@@ -160,27 +161,30 @@ export default function BlogList() {
         {totalPages > 1 && (
           <div className="mt-16 flex items-center justify-center gap-2">
             <button 
+              id="blog-pagination-prev"
               onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all ${currentPage === 1 ? 'border border-gray-200 text-gray-300 cursor-not-allowed' : 'border border-[#dd9e1e] text-[#dd9e1e] hover:bg-[#fefaf0]'}`}
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all hover:shadow-md ${currentPage === 1 ? 'border border-gray-200 text-gray-300 cursor-not-allowed' : 'border border-[#dd9e1e] text-[#dd9e1e] hover:bg-[#fefaf0] hover:-translate-y-1'}`}
             >
               {'<'}
             </button>
             
             {[...Array(totalPages)].map((_, i) => (
               <button
+                id={`blog-pagination-${i + 1}`}
                 key={i}
                 onClick={() => handlePageChange(i + 1)}
-                className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all ${currentPage === i + 1 ? 'bg-[#dd9e1e] text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 hover:text-[#5C4033]'}`}
+                className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all hover:-translate-y-1 hover:shadow-md ${currentPage === i + 1 ? 'bg-[#dd9e1e] text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 hover:text-[#5C4033]'}`}
               >
                 {i + 1}
               </button>
             ))}
 
             <button 
+              id="blog-pagination-next"
               onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all ${currentPage === totalPages ? 'border border-gray-200 text-gray-300 cursor-not-allowed' : 'border border-[#dd9e1e] text-[#dd9e1e] hover:bg-[#fefaf0]'}`}
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all hover:shadow-md ${currentPage === totalPages ? 'border border-gray-200 text-gray-300 cursor-not-allowed' : 'border border-[#dd9e1e] text-[#dd9e1e] hover:bg-[#fefaf0] hover:-translate-y-1'}`}
             >
               {'>'}
             </button>

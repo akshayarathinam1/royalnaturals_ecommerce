@@ -1,16 +1,35 @@
+'use client'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Star, Shield, Truck, Award, ArrowRight, Leaf, Heart } from 'lucide-react'
-import { products } from '@/lib/utils'
+import { Star, Shield, Truck, Award, ArrowRight, Leaf, Heart, Loader2 } from 'lucide-react'
+import { getProducts } from '@/lib/api'
 import ProductCard from '@/components/ui/ProductCard'
 
 export default function HomePage() {
-  const featured = products.slice(0, 5)
+  const [featured, setFeatured] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchFeatured = async () => {
+      try {
+        setLoading(true)
+        const data = await getProducts()
+        setFeatured(data.slice(0, 5))
+      } catch (err) {
+        console.error('Error fetching featured products:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchFeatured()
+  }, [])
 
   return (
     <div className="min-h-screen">
       {/* HERO */}
       <section className="relative overflow-hidden min-h-[90vh] flex items-center bg-[#fdfbf3]" style={{backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'40\' height=\'69.282\' viewBox=\'0 0 40 69.282\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M40 17.32l-20 11.547L0 17.32V0h40v17.32zm0 34.64l-20 11.548-20-11.548V34.64h40v17.32zM20 51.96l-20-11.547v-23.094l20-11.547 20 11.547v23.094L20 51.96z\' fill=\'%23dd9e1e\' fill-opacity=\'0.06\' fill-rule=\'evenodd\'/%3E")'}}>
         
+
 
 
         <div className="max-w-[1400px] mx-auto px-6 md:px-12 py-24 md:py-32 relative z-10 w-full flex flex-col lg:flex-row items-center gap-12 xl:pl-28">
@@ -24,7 +43,7 @@ export default function HomePage() {
               Pure, Organic Honey - From Nature to Your Table
             </h1>
             
-            <Link href="/products" className="inline-flex items-center gap-3 bg-white text-[#b26500] border-[2.5px] border-[#b26500] pl-6 pr-2 py-2 rounded-lg font-bold text-lg hover:bg-[#fef4d8] transition-colors shadow-sm w-fit group">
+            <Link id="hero-shop-now-link" href="/products" className="inline-flex items-center gap-3 bg-white text-[#b26500] border-[2.5px] border-[#b26500] pl-6 pr-2 py-2 rounded-lg font-bold text-lg hover:bg-[#fef4d8] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 w-fit group">
               Shop Now 
               <span className="bg-[#b26500] text-white p-2 rounded group-hover:bg-[#dd9e1e] group-hover:text-white transition-colors"><Leaf size={18}/></span>
             </Link>
@@ -127,7 +146,7 @@ export default function HomePage() {
               </p>
 
               <div>
-                <Link href="/products" className="inline-flex items-center gap-3 bg-[#f4b301] hover:bg-[#dd9e1e] text-[#5C4033] font-bold px-6 py-3 rounded-lg transition-colors group">
+                <Link id="about-explore-more-link" href="/products" className="inline-flex items-center gap-3 bg-[#f4b301] hover:bg-[#dd9e1e] text-[#5C4033] font-bold px-6 py-3 rounded-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
                   Explore more
                   <div className="bg-white p-1 rounded text-[#f4b301] group-hover:text-[#dd9e1e] flex items-center justify-center relative shadow-sm">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
@@ -152,15 +171,23 @@ export default function HomePage() {
               <span className="w-3 h-3 rounded-full bg-[#f4b301]"></span>
             </div>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-8 max-w-[1400px] mx-auto px-4">
-            {featured.map(p=>(
-              <div key={p.id} className="h-full">
-                <ProductCard p={p} />
-              </div>
-            ))}
-          </div>
+          
+          {loading ? (
+            <div className="flex justify-center py-20">
+              <Loader2 className="animate-spin text-[#dd9e1e]" size={48} />
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-8 max-w-[1400px] mx-auto px-4">
+              {featured.map(p=>(
+                <div key={p._id || p.id} className="h-full">
+                  <ProductCard p={p} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
+
 
       {/* CATEGORIES / FLAVORS */}
       <section className="bg-[#fefaf0] py-32 relative overflow-hidden">
@@ -190,9 +217,9 @@ export default function HomePage() {
                 {img:'/about/about_image.jpg', name: 'Citrus Blend'},
                 {img:'/about/about_image.jpg', name: 'Pure Pollen'},
               ].map((c, i)=>(
-                <Link href="/products" key={c.name} className="relative group w-[220px] h-[254px] md:w-[260px] md:h-[300px] xl:w-[280px] xl:h-[323px] flex-shrink-0">
+                <Link id={`flavor-card-link-${c.name.toLowerCase().replace(' ', '-')}`} href="/products" key={c.name} className="relative group w-[220px] h-[254px] md:w-[260px] md:h-[300px] xl:w-[280px] xl:h-[323px] flex-shrink-0 hover:-translate-y-2 transition-transform duration-300 hover:shadow-2xl">
                   <div className="w-full h-full relative" style={{clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)"}}>
-                    <img src={c.img} alt={c.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                    <img src={c.img} alt={`Flavor: ${c.name}`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
                     <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-500"></div>
                   </div>
                   {/* Hover Name Badge */}
@@ -204,10 +231,10 @@ export default function HomePage() {
             </div>
 
             {/* Carousel Arrows */}
-            <button className="absolute right-0 md:right-4 top-1/2 -translate-y-1/2 w-10 md:w-12 h-10 md:h-12 bg-[#5C4033] text-white rounded-full flex items-center justify-center hover:bg-[#1a5b75] transition-colors shadow-lg z-20">
+            <button id="flavor-carousel-next-btn" className="absolute right-0 md:right-4 top-1/2 -translate-y-1/2 w-10 md:w-12 h-10 md:h-12 bg-[#5C4033] text-white rounded-full flex items-center justify-center hover:bg-[#1a5b75] hover:-translate-y-2 hover:shadow-xl transition-all duration-300 shadow-lg z-20">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </button>
-            <button className="absolute left-0 md:left-4 top-1/2 -translate-y-1/2 w-10 md:w-12 h-10 md:h-12 bg-[#5C4033] text-white rounded-full flex items-center justify-center hover:bg-[#1a5b75] transition-colors shadow-lg z-20">
+            <button id="flavor-carousel-prev-btn" className="absolute left-0 md:left-4 top-1/2 -translate-y-1/2 w-10 md:w-12 h-10 md:h-12 bg-[#5C4033] text-white rounded-full flex items-center justify-center hover:bg-[#1a5b75] hover:-translate-y-2 hover:shadow-xl transition-all duration-300 shadow-lg z-20">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
             </button>
           </div>
@@ -269,10 +296,10 @@ export default function HomePage() {
             </div>
 
             {/* Carousel Arrows */}
-            <button className="absolute right-0 md:right-4 top-1/2 -translate-y-1/2 w-10 md:w-12 h-10 md:h-12 bg-[#b26500] text-white rounded-full flex items-center justify-center hover:bg-[#dd9e1e] transition-colors shadow-lg z-20">
+            <button id="testimonials-next-btn" className="absolute right-0 md:right-4 top-1/2 -translate-y-1/2 w-10 md:w-12 h-10 md:h-12 bg-[#b26500] text-white rounded-full flex items-center justify-center hover:bg-[#dd9e1e] hover:-translate-y-2 hover:shadow-xl transition-all duration-300 shadow-lg z-20">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </button>
-            <button className="absolute left-0 md:left-4 top-1/2 -translate-y-1/2 w-10 md:w-12 h-10 md:h-12 bg-[#b26500] text-white rounded-full flex items-center justify-center hover:bg-[#dd9e1e] transition-colors shadow-lg z-20">
+            <button id="testimonials-prev-btn" className="absolute left-0 md:left-4 top-1/2 -translate-y-1/2 w-10 md:w-12 h-10 md:h-12 bg-[#b26500] text-white rounded-full flex items-center justify-center hover:bg-[#dd9e1e] hover:-translate-y-2 hover:shadow-xl transition-all duration-300 shadow-lg z-20">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
             </button>
           </div>
@@ -287,8 +314,8 @@ export default function HomePage() {
         <div className="max-w-3xl mx-auto text-center relative z-10">
           <h2 className="text-5xl md:text-6xl font-black mb-6" style={{fontFamily:'Playfair Display, serif'}}>Begin Your Honey Journey</h2>
           <p className="text-white/80 text-xl md:text-2xl mb-10 font-medium">Enjoy complimentary shipping on your first order. No code needed.</p>
-          <Link href="/products" className="inline-flex items-center gap-3 bg-white text-black px-10 py-5 rounded-2xl font-bold text-lg hover:bg-[#fef4d8] hover:scale-105 transition-all duration-300 shadow-xl group">
-            Shop the Collection <ArrowRight size={22} className="group-hover:translate-x-1 transition-transform"/>
+          <Link id="cta-shop-collection-link" href="/products" className="inline-flex items-center gap-3 bg-white text-black px-10 py-5 rounded-2xl font-bold text-lg hover:bg-[#fef4d8] hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 shadow-xl group">
+            Shop the Collection <ArrowRight size={22} className="group-hover:translate-x-2 transition-transform"/>
           </Link>
         </div>
       </section>

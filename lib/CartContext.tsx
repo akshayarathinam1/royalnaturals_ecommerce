@@ -27,6 +27,10 @@ interface CartContextType {
   isLoginOpen: boolean
   setIsLoginOpen: (open: boolean) => void
   toggleCart: () => void
+  // User profile
+  userName: string
+  userEmail: string
+  setUserName: (name: string) => void
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
@@ -36,6 +40,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [isLoginOpen, setIsLoginOpen] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [userName, setUserNameState] = useState('User')
+  const [userEmail, setUserEmail] = useState('')
+
+  // Load user profile from localStorage on mount
+  useEffect(() => {
+    setUserEmail(localStorage.getItem('userEmail') || '')
+    setUserNameState(localStorage.getItem('userName') || 'User')
+  }, [])
+
+  // Public setter that also persists to localStorage
+  const setUserName = (name: string) => {
+    const safe = name.trim() || 'User'
+    localStorage.setItem('userName', safe)
+    setUserNameState(safe)
+  }
 
   // Check login status
   useEffect(() => {
@@ -133,7 +152,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setIsCartOpen,
       isLoginOpen,
       setIsLoginOpen,
-      toggleCart
+      toggleCart,
+      userName,
+      userEmail,
+      setUserName,
     }}>
       {children}
     </CartContext.Provider>

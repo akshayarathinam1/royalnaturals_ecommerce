@@ -34,6 +34,23 @@ export const verifyOTP = async (data: { email: string; otp_code: string }) => {
   return response.data;
 };
 
+// Phone Auth APIs
+export const sendPhoneOTP = async (data: { phone: string }) => {
+  const response = await api.post('/auth/send-otp', { phoneNumber: data.phone });
+  return response.data;
+};
+
+export const verifyPhoneOTP = async (data: { phone: string; otp_code: string }) => {
+  const response = await api.post('/auth/verify-otp', { phoneNumber: data.phone, otp_code: data.otp_code });
+  return response.data;
+};
+
+// Exchange Firebase idToken for app JWT
+export const verifyFirebaseToken = async (idToken: string) => {
+  const response = await api.post('/auth/firebase-verify', { idToken });
+  return response.data;
+};
+
 import { products } from './utils';
 // Product APIs
 export const getProducts = async () => {
@@ -63,10 +80,6 @@ export const getMyOrders = async () => {
   return response.data;
 };
 
-// Dashboard APIs
-export const getDashboardStats = async () => {
-  const response = await api.get('/dashboard/stats');
-  return response.data;
-};
+
 
 export default api;

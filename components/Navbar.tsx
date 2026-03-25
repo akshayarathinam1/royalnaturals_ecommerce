@@ -16,7 +16,7 @@ export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const pathname = usePathname()
-  const { cartCount, setIsCartOpen, isLoginOpen, setIsLoginOpen } = useCart()
+  const { cartCount, setIsCartOpen, isLoginOpen, setIsLoginOpen, userName, userEmail } = useCart()
   const router = useRouter()
 
   useEffect(() => {
@@ -26,6 +26,8 @@ export default function Navbar() {
 
   const handleLogout = () => {
     localStorage.removeItem('token')
+    localStorage.removeItem('userEmail')
+    localStorage.removeItem('userName')
     setIsLoggedIn(false)
     toast.success('Logged out successfully')
     setTimeout(() => {
@@ -144,13 +146,20 @@ export default function Navbar() {
                 <button 
                   onClick={() => setIsProfileOpen(!isProfileOpen)}
                   onBlur={() => setTimeout(() => setIsProfileOpen(false), 200)}
-                  className="flex items-center gap-1.5 p-2 rounded-full hover:bg-gray-100 transition-all text-[#5A4D45]"
+                  className="flex items-center gap-2 p-2 rounded-full hover:bg-[#fef4d8] transition-all text-[#5A4D45]"
                 >
-                  <User size={20} className="text-[#b26500]" />
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white" style={{background:'linear-gradient(135deg,#EBC14E,#DD8105)'}}>
+                    {(userName || 'U')[0].toUpperCase()}
+                  </div>
                 </button>
                 
                 {isProfileOpen && (
-                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                    {/* User info header */}
+                    <div className="px-4 py-3 border-b border-gray-100 mb-1">
+                      <p className="text-sm font-bold text-[#5C4033]">{userName || 'User'}</p>
+                      {userEmail && <p className="text-xs text-gray-400 truncate mt-0.5">{userEmail}</p>}
+                    </div>
                     <Link 
                       href="/profile" 
                       className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-[#f4b301] hover:text-white transition-all mx-2 rounded-lg"

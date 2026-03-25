@@ -46,8 +46,10 @@ export default function ProductCard({ p }: { p: Product }) {
       </Link>
       
       <div className="flex items-center gap-2 mt-2 mb-2 font-black text-lg tracking-wide px-4">
-        <span className="text-[#5C4033]">{(p.price * 6.29).toFixed(2)} €</span>
-        <span className="text-[#d86326] text-sm line-through opacity-80">{(p.price * 7.29).toFixed(2)} €</span>
+        <span className="text-[#5C4033]">₹{p.price}</span>
+        {p.originalPrice && p.originalPrice > p.price && (
+          <span className="text-[#d86326] text-sm line-through opacity-80">₹{p.originalPrice}</span>
+        )}
       </div>
 
       <div className="flex items-center gap-1 mb-6 px-4">

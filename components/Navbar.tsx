@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ShoppingCart, User, Menu, X, Search, LogOut } from 'lucide-react'
@@ -10,29 +10,17 @@ import { toast } from 'sonner'
 
 export default function Navbar() {
   const [open, setOpen] = useState(false)
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const pathname = usePathname()
-  const { cartCount, setIsCartOpen, isLoginOpen, setIsLoginOpen, userName, userEmail } = useCart()
+  const { cartCount, setIsCartOpen, isLoginOpen, setIsLoginOpen, userName, userEmail, isLoggedIn, logout } = useCart()
   const router = useRouter()
 
-  useEffect(() => {
-    const token = localStorage.getItem('token')
-    setIsLoggedIn(!!token)
-  }, [])
-
   const handleLogout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('userEmail')
-    localStorage.removeItem('userName')
-    setIsLoggedIn(false)
+    logout()
     toast.success('Logged out successfully')
-    setTimeout(() => {
-      window.location.reload()
-    }, 1000)
   }
 
   const openSearch = () => {

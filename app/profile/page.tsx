@@ -1,14 +1,13 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { User, Package, MapPin, Bell, LogOut, Edit3, Shield, Check } from 'lucide-react'
+import { User, Package, MapPin, LogOut, Edit3, Shield, Check, CalendarDays, Plus, Trash2, Star, X, Home, Briefcase } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCart } from '@/lib/CartContext'
 
 const tabs = [
   { id: 'profile', label: 'Profile', icon: <User size={16}/> },
   { id: 'addresses', label: 'Addresses', icon: <MapPin size={16}/> },
-  { id: 'notifications', label: 'Notifications', icon: <Bell size={16}/> },
 ]
 
 /* ── Inline editable field ── */
@@ -26,7 +25,6 @@ function InlineField({ label, value, onSave, type = 'text', readOnly = false, pl
   const [draft, setDraft] = useState(value)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  // Sync if parent value changes
   useEffect(() => { setDraft(value) }, [value])
 
   const startEdit = () => {
@@ -82,16 +80,245 @@ function InlineField({ label, value, onSave, type = 'text', readOnly = false, pl
   )
 }
 
+/* ── Date Picker Field ── */
+interface DatePickerFieldProps {
+  label: string
+  value: string
+  onSave: (val: string) => void
+}
+
+function DatePickerField({ label, value, onSave }: DatePickerFieldProps) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(value)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => { setDraft(value) }, [value])
+
+  const startEdit = () => {
+    setEditing(true)
+    setTimeout(() => inputRef.current?.showPicker?.(), 50)
+  }
+
+  const save = (v: string) => {
+    setEditing(false)
+    if (v !== value) onSave(v)
+  }
+
+  const formatDisplay = (iso: string) => {
+    if (!iso) return ''
+    const d = new Date(iso + 'T00:00:00')
+    if (isNaN(d.getTime())) return iso
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  }
+
+  return (
+    <div>
+      <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">
+        {label}
+      </label>
+      {editing ? (
+        <div className="relative">
+          <input
+            ref={inputRef}
+            type="date"
+            value={draft}
+            max={new Date().toISOString().split('T')[0]}
+            onChange={e => setDraft(e.target.value)}
+            onBlur={e => save(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') save(draft)
+              if (e.key === 'Escape') setEditing(false)
+            }}
+            className="w-full border-2 border-[#EBC14E] rounded-xl px-4 py-2.5 text-sm font-medium outline-none bg-[#FFFDF5] text-[#5C4033] transition-all shadow-sm cursor-pointer"
+            style={{ colorScheme: 'light' }}
+          />
+        </div>
+      ) : (
+        <div
+          onClick={startEdit}
+          className="group flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl border border-transparent text-sm font-medium text-[#3b2e2e] border-b border-gray-100 pb-2 transition-all cursor-pointer hover:border-[#EBC14E]/60 hover:bg-[#FFFDF5]"
+        >
+          <span>
+            {value
+              ? formatDisplay(value)
+              : <span className="text-gray-400 italic">Click to select date</span>
+            }
+          </span>
+          <CalendarDays size={14} className="text-gray-300 group-hover:text-[#DD8105] flex-shrink-0 transition-colors" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ── Address types ── */
+interface Address {
+  id: string
+  tag: 'Home' | 'Office' | 'Other'
+  name: string
+  phone: string
+  line1: string
+  line2: string
+  city: string
+  state: string
+  pincode: string
+  isDefault: boolean
+}
+
+const ADDR_KEY = 'userAddresses'
+
+function loadAddresses(): Address[] {
+  try {
+    const raw = localStorage.getItem(ADDR_KEY)
+    return raw ? JSON.parse(raw) : []
+  } catch { return [] }
+}
+
+function saveAddresses(list: Address[]) {
+  localStorage.setItem(ADDR_KEY, JSON.stringify(list))
+}
+
+/* ── Address Modal ── */
+const EMPTY_FORM: Omit<Address, 'id' | 'isDefault'> = {
+  tag: 'Home', name: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: ''
+}
+
+interface AddrModalProps {
+  initial?: Address | null
+  onClose: () => void
+  onSave: (data: Omit<Address, 'id' | 'isDefault'>) => void
+}
+
+function AddrModal({ initial, onClose, onSave }: AddrModalProps) {
+  const [form, setForm] = useState<Omit<Address, 'id' | 'isDefault'>>(
+    initial
+      ? { tag: initial.tag, name: initial.name, phone: initial.phone, line1: initial.line1, line2: initial.line2, city: initial.city, state: initial.state, pincode: initial.pincode }
+      : EMPTY_FORM
+  )
+
+  const set = (k: keyof typeof form, v: string) => setForm(f => ({ ...f, [k]: v }))
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!form.name.trim() || !form.phone.trim() || !form.line1.trim() || !form.city.trim() || !form.state.trim() || !form.pincode.trim()) {
+      toast.error('Please fill all required fields')
+      return
+    }
+    onSave(form)
+  }
+
+  const TAG_OPTIONS: Array<{ val: Address['tag']; icon: React.ReactNode }> = [
+    { val: 'Home', icon: <Home size={14}/> },
+    { val: 'Office', icon: <Briefcase size={14}/> },
+    { val: 'Other', icon: <MapPin size={14}/> },
+  ]
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}>
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-6 border-b border-gray-100">
+          <h3 className="text-xl font-bold text-black" style={{ fontFamily: 'Georgia,serif' }}>
+            {initial ? 'Edit Address' : 'Add New Address'}
+          </h3>
+          <button onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
+            <X size={16} className="text-gray-600"/>
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">Address Type</label>
+            <div className="flex gap-3">
+              {TAG_OPTIONS.map(t => (
+                <button
+                  key={t.val}
+                  type="button"
+                  onClick={() => set('tag', t.val)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border-2 transition-all ${form.tag === t.val ? 'border-[#EBC14E] bg-[#FFFDF5] text-[#DD8105]' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}
+                >
+                  {t.icon} {t.val}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">Full Name *</label>
+              <input value={form.name} onChange={e => set('name', e.target.value)} placeholder="Recipient name"
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#EBC14E] focus:ring-2 focus:ring-[#EBC14E]/20 transition-all" />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">Phone *</label>
+              <input value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="+91 XXXXX XXXXX" type="tel"
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#EBC14E] focus:ring-2 focus:ring-[#EBC14E]/20 transition-all" />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">Address Line 1 *</label>
+            <input value={form.line1} onChange={e => set('line1', e.target.value)} placeholder="Flat / House No., Building, Street"
+              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#EBC14E] focus:ring-2 focus:ring-[#EBC14E]/20 transition-all" />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">
+              Address Line 2 <span className="text-gray-300 normal-case">(optional)</span>
+            </label>
+            <input value={form.line2} onChange={e => set('line2', e.target.value)} placeholder="Area, Colony, Landmark"
+              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#EBC14E] focus:ring-2 focus:ring-[#EBC14E]/20 transition-all" />
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">City *</label>
+              <input value={form.city} onChange={e => set('city', e.target.value)} placeholder="City"
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#EBC14E] focus:ring-2 focus:ring-[#EBC14E]/20 transition-all" />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">State *</label>
+              <input value={form.state} onChange={e => set('state', e.target.value)} placeholder="State"
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#EBC14E] focus:ring-2 focus:ring-[#EBC14E]/20 transition-all" />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">PIN Code *</label>
+              <input value={form.pincode} onChange={e => set('pincode', e.target.value)} placeholder="600001" maxLength={6}
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#EBC14E] focus:ring-2 focus:ring-[#EBC14E]/20 transition-all" />
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose}
+              className="flex-1 py-3 rounded-xl border-2 border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-all">
+              Cancel
+            </button>
+            <button type="submit"
+              className="flex-1 py-3 rounded-xl text-sm font-bold text-white transition-all"
+              style={{ background: 'linear-gradient(135deg,#EBC14E,#DD8105)' }}>
+              {initial ? 'Save Changes' : 'Add Address'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
 /* ── Main Page ── */
 export default function ProfilePage() {
   const [tab, setTab] = useState('profile')
-  const { userName, userEmail, setUserName } = useCart()
+  const { userName, userEmail, setUserName, logout } = useCart()
   const [userPhone, setUserPhone] = useState('')
   const [userDob, setUserDob] = useState('')
+
+  const [addresses, setAddresses] = useState<Address[]>([])
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingAddr, setEditingAddr] = useState<Address | null>(null)
 
   useEffect(() => {
     setUserPhone(localStorage.getItem('userPhone') || '')
     setUserDob(localStorage.getItem('userDob') || '')
+    setAddresses(loadAddresses())
   }, [])
 
   const saveField = (key: string, value: string, setter: (v: string) => void) => {
@@ -101,30 +328,79 @@ export default function ProfilePage() {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('userEmail')
-    localStorage.removeItem('userName')
-    localStorage.removeItem('userPhone')
-    localStorage.removeItem('userDob')
+    logout()
     toast.success('Logged out successfully')
-    setTimeout(() => { window.location.href = '/' }, 1000)
+    setTimeout(() => { window.location.href = '/' }, 800)
+  }
+
+  const openAddModal = () => { setEditingAddr(null); setModalOpen(true) }
+  const openEditModal = (a: Address) => { setEditingAddr(a); setModalOpen(true) }
+  const closeModal = () => { setModalOpen(false); setEditingAddr(null) }
+
+  const handleSaveAddress = (data: Omit<Address, 'id' | 'isDefault'>) => {
+    let updated: Address[]
+    if (editingAddr) {
+      updated = addresses.map(a => a.id === editingAddr.id ? { ...a, ...data } : a)
+      toast.success('Address updated!')
+    } else {
+      const newAddr: Address = {
+        id: Date.now().toString(),
+        ...data,
+        isDefault: addresses.length === 0,
+      }
+      updated = [...addresses, newAddr]
+      toast.success('Address added!')
+    }
+    setAddresses(updated)
+    saveAddresses(updated)
+    closeModal()
+  }
+
+  const handleDelete = (id: string) => {
+    const remaining = addresses.filter(a => a.id !== id)
+    if (remaining.length > 0 && addresses.find(a => a.id === id)?.isDefault) {
+      remaining[0].isDefault = true
+    }
+    setAddresses(remaining)
+    saveAddresses(remaining)
+    toast.success('Address removed')
+  }
+
+  const handleSetDefault = (id: string) => {
+    const updated = addresses.map(a => ({ ...a, isDefault: a.id === id }))
+    setAddresses(updated)
+    saveAddresses(updated)
+    toast.success('Default address updated!')
+  }
+
+  const TAG_ICON: Record<string, React.ReactNode> = {
+    Home: <Home size={13}/>,
+    Office: <Briefcase size={13}/>,
+    Other: <MapPin size={13}/>,
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {modalOpen && (
+        <AddrModal
+          initial={editingAddr}
+          onClose={closeModal}
+          onSave={handleSaveAddress}
+        />
+      )}
+
       <div className="max-w-6xl mx-auto px-4 py-10">
         <div className="grid lg:grid-cols-4 gap-8">
 
           {/* ── Sidebar ── */}
           <div className="lg:col-span-1 space-y-4">
-            {/* Avatar card */}
             <div className="card p-6 text-center">
               <div className="relative inline-block mb-4">
                 <div
                   className="w-20 h-20 rounded-full flex items-center justify-center text-3xl font-bold text-white mx-auto"
                   style={{ background: 'linear-gradient(135deg,#EBC14E,#DD8105)' }}
                 >
-                  {userName[0].toUpperCase()}
+                  {userName ? userName[0].toUpperCase() : 'U'}
                 </div>
               </div>
               <h3 className="font-bold text-black text-lg">{userName}</h3>
@@ -134,7 +410,6 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            {/* Stats */}
             <div className="card p-4 grid grid-cols-3 gap-3 text-center">
               {[{ v: '12', l: 'Orders' }, { v: '3', l: 'Reviews' }, { v: '450', l: 'Points' }].map(s => (
                 <div key={s.l}>
@@ -144,7 +419,6 @@ export default function ProfilePage() {
               ))}
             </div>
 
-            {/* Nav tabs */}
             <div className="card p-2 space-y-1">
               {tabs.map(t => (
                 <button key={t.id} onClick={() => setTab(t.id)}
@@ -179,7 +453,7 @@ export default function ProfilePage() {
                     value={userName}
                     placeholder="Enter your name"
                     onSave={v => {
-                      setUserName(v || 'User')   // updates context → Navbar re-renders instantly
+                      setUserName(v || 'User')
                       toast.success('Saved!', { duration: 1500 })
                     }}
                   />
@@ -197,10 +471,9 @@ export default function ProfilePage() {
                     placeholder="Enter phone number"
                     onSave={v => saveField('userPhone', v, setUserPhone)}
                   />
-                  <InlineField
+                  <DatePickerField
                     label="Date of Birth"
                     value={userDob}
-                    placeholder="e.g. 15 Jan 1992"
                     onSave={v => saveField('userDob', v, setUserDob)}
                   />
                 </div>
@@ -227,61 +500,92 @@ export default function ProfilePage() {
             {tab === 'addresses' && (
               <div>
                 <div className="flex items-center justify-between mb-5">
-                  <h2 className="text-2xl font-bold text-black" style={{ fontFamily: 'Georgia,serif' }}>Saved Addresses</h2>
-                  <button className="btn-primary flex items-center gap-2 py-2 text-sm">+ Add New</button>
+                  <div>
+                    <h2 className="text-2xl font-bold text-black" style={{ fontFamily: 'Georgia,serif' }}>Saved Addresses</h2>
+                    <p className="text-sm text-gray-400 mt-0.5">{addresses.length} address{addresses.length !== 1 ? 'es' : ''} saved</p>
+                  </div>
+                  <button
+                    onClick={openAddModal}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white shadow-md hover:shadow-lg transition-all active:scale-95"
+                    style={{ background: 'linear-gradient(135deg,#EBC14E,#DD8105)' }}
+                  >
+                    <Plus size={16}/> Add New
+                  </button>
                 </div>
-                <div className="space-y-4">
-                  {[
-                    { id: 1, tag: 'Home', name: userName || 'User', addr: '42, Besant Nagar, Chennai, Tamil Nadu 600090', phone: userPhone || '+91 98765 43210', default: true },
-                    { id: 2, tag: 'Office', name: userName || 'User', addr: '14, Nungambakkam High Road, Chennai, TN 600034', phone: userPhone || '+91 98765 43210', default: false },
-                  ].map(a => (
-                    <div key={a.id} className={`card p-5 ${a.default ? 'border-[#EBC14E] border-2' : ''}`}>
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="badge-honey">{a.tag}</span>
-                          {a.default && <span className="text-xs text-green-600 font-semibold bg-green-50 px-2 py-0.5 rounded-full">Default</span>}
-                        </div>
-                        <div className="flex gap-2">
-                          <button className="text-[#DD8105] text-sm font-semibold hover:underline">Edit</button>
-                          <button className="text-red-400 text-sm font-semibold hover:underline">Delete</button>
-                        </div>
-                      </div>
-                      <p className="font-bold text-black">{a.name}</p>
-                      <p className="text-sm text-gray-600 mt-0.5">{a.addr}</p>
-                      <p className="text-sm text-gray-400 mt-0.5">{a.phone}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
-            {/* NOTIFICATIONS TAB */}
-            {tab === 'notifications' && (
-              <div>
-                <h2 className="text-2xl font-bold text-black mb-5" style={{ fontFamily: 'Georgia,serif' }}>Notifications</h2>
-                <div className="space-y-3">
-                  {[
-                    { icon: '🍯', title: 'Order Delivered!', msg: 'Your order #RN-2025-6921 has been delivered.', time: '2 hours ago', read: false },
-                    { icon: '🎉', title: 'Special Offer Just for You', msg: 'Get 20% off on all Wild Honey variants today only!', time: '1 day ago', read: false },
-                    { icon: '⭐', title: 'Earn Bonus Points', msg: 'Leave a review for your last order and earn 50 points.', time: '2 days ago', read: true },
-                    { icon: '🚚', title: 'Order Shipped', msg: 'Your order #RN-2025-6921 is on its way.', time: '3 days ago', read: true },
-                    { icon: '✅', title: 'Account Verified', msg: 'Your email address has been successfully verified.', time: '1 week ago', read: true },
-                  ].map((n, i) => (
-                    <div key={i} className={`card p-4 flex gap-4 items-start ${!n.read ? 'border-l-4 border-l-[#EBC14E]' : ''}`}>
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-xl" style={{ background: '#FEF9EC' }}>
-                        {n.icon}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className={`font-semibold text-sm ${!n.read ? 'text-black' : 'text-gray-600'}`}>{n.title}</p>
-                          {!n.read && <span className="w-2 h-2 rounded-full bg-[#EBC14E] flex-shrink-0"/>}
-                        </div>
-                        <p className="text-xs text-gray-500 mt-0.5">{n.msg}</p>
-                        <p className="text-xs text-gray-400 mt-1">{n.time}</p>
-                      </div>
+                {addresses.length === 0 ? (
+                  <div className="card p-12 text-center">
+                    <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: '#FEF9EC' }}>
+                      <MapPin size={28} className="text-[#EBC14E]"/>
                     </div>
-                  ))}
-                </div>
+                    <h3 className="font-bold text-black text-lg mb-1">No addresses yet</h3>
+                    <p className="text-sm text-gray-400 mb-5">Add a delivery address to make checkout faster</p>
+                    <button
+                      onClick={openAddModal}
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white"
+                      style={{ background: 'linear-gradient(135deg,#EBC14E,#DD8105)' }}
+                    >
+                      <Plus size={16}/> Add Your First Address
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {addresses.map(a => (
+                      <div
+                        key={a.id}
+                        className={`card p-5 transition-all ${a.isDefault ? 'border-2 border-[#EBC14E]' : 'hover:border hover:border-[#EBC14E]/40'}`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full"
+                              style={{ background: '#FEF9EC', color: '#DD8105' }}>
+                              {TAG_ICON[a.tag]} {a.tag}
+                            </span>
+                            {a.isDefault && (
+                              <span className="inline-flex items-center gap-1 text-xs text-green-700 font-semibold bg-green-50 px-2.5 py-1 rounded-full border border-green-200">
+                                <Check size={11}/> Default
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            {!a.isDefault && (
+                              <button
+                                onClick={() => handleSetDefault(a.id)}
+                                title="Set as default"
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-500 hover:text-[#DD8105] hover:bg-[#FEF9EC] transition-all"
+                              >
+                                <Star size={12}/> Set Default
+                              </button>
+                            )}
+                            <button
+                              onClick={() => openEditModal(a)}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#DD8105] hover:bg-[#FEF9EC] transition-all"
+                            >
+                              <Edit3 size={12}/> Edit
+                            </button>
+                            <button
+                              onClick={() => handleDelete(a.id)}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-red-400 hover:bg-red-50 transition-all"
+                            >
+                              <Trash2 size={12}/> Delete
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="mt-3">
+                          <p className="font-bold text-black">{a.name}</p>
+                          <p className="text-sm text-gray-600 mt-0.5">
+                            {a.line1}{a.line2 ? `, ${a.line2}` : ''}
+                          </p>
+                          <p className="text-sm text-gray-600">
+                            {a.city}, {a.state} – {a.pincode}
+                          </p>
+                          <p className="text-sm text-gray-400 mt-1">{a.phone}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 

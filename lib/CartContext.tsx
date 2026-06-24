@@ -27,10 +27,13 @@ interface CartContextType {
   isLoginOpen: boolean
   setIsLoginOpen: (open: boolean) => void
   toggleCart: () => void
-  // User profile
+  // User profile & auth
+  isLoggedIn: boolean
   userName: string
   userEmail: string
   setUserName: (name: string) => void
+  login: (email: string, name?: string) => void
+  logout: () => void
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
@@ -43,10 +46,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [userName, setUserNameState] = useState('User')
   const [userEmail, setUserEmail] = useState('')
 
-  // Load user profile from localStorage on mount
+  // Load user profile & auth from localStorage on mount
   useEffect(() => {
-    setUserEmail(localStorage.getItem('userEmail') || '')
-    setUserNameState(localStorage.getItem('userName') || 'User')
+    const token = localStorage.getItem('token')
+    const email = localStorage.getItem('userEmail') || ''
+    const name = localStorage.getItem('userName') || 'User'
+    setIsLoggedIn(!!token)
+    setUserEmail(email)
+    setUserNameState(name)
   }, [])
 
   // Public setter that also persists to localStorage
@@ -56,11 +63,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setUserNameState(safe)
   }
 
-  // Check login status
-  useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
-    setIsLoggedIn(!!token)
-  }, [])
+  // Called after successful OTP login
+  const login = (email: string, name?: string) => {
+    const safeName = (name || email.split('@')[0] || 'User').trim()
+    localStorage.setItem('userEmail', email)
+    localStorage.setItem('userName', safeName)
+    setUserEmail(email)
+    setUserNameState(safeName)
+    setIsLoggedIn(true)
+  }
+
+  // Called on logout
+  const logout = () => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('userEmail')
+    localStorage.removeItem('userName')
+    localStorage.removeItem('userPhone')
+    localStorage.removeItem('userDob')
+    setIsLoggedIn(false)
+    setUserEmail('')
+    setUserNameState('User')
+  }
 
   const checkAuth = () => {
     if (!isLoggedIn) {
@@ -153,9 +176,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       isLoginOpen,
       setIsLoginOpen,
       toggleCart,
+      isLoggedIn,
       userName,
       userEmail,
       setUserName,
+      login,
+      logout,
     }}>
       {children}
     </CartContext.Provider>

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Mail, Lock, ArrowRight, X, Loader2 } from 'lucide-react'
 import { sendOTP, verifyOTP } from '@/lib/api'
+import { useCart } from '@/lib/CartContext'
 
 interface LoginModalProps {
   isOpen: boolean
@@ -15,6 +16,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const { login } = useCart()
 
   if (!isOpen) return null
 
@@ -40,13 +42,16 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
     setError('')
     try {
       const res = await verifyOTP({ email, otp_code: otp })
+      // Store the JWT token
       localStorage.setItem('token', res.access || res.token || '')
-      localStorage.setItem('userEmail', email)
+      // Extract name from API response if available
+      const name = res.user?.name || res.name || res.userName || ''
+      // Update context (persists email + name to localStorage, sets isLoggedIn = true)
+      login(email, name)
       setMessage('Logged in successfully!')
       setTimeout(() => {
         onClose()
-        window.location.reload()
-      }, 1200)
+      }, 800)
     } catch (err: any) {
       setError(err?.response?.data?.message || err.message || 'Invalid OTP. Please try again.')
     } finally {
